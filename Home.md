@@ -53,16 +53,9 @@ curl -fsSL https://raw.githubusercontent.com/Farverge/DSH-MacOS/main/install.sh 
 
 手动方式：到 [Releases](https://github.com/Farverge/DSH-MacOS/releases) 下载 `DSH.MacOS.Desktop.zip`，解压后把 `DSH Desktop.app` 拖入应用程序文件夹。
 
----
-
 ## 使用指南
 
-
-完整使用指南：安装、界面、设置、通知、导出与插件。进阶问题见 [FAQ](FAQ.md)。
-
-> **定位声明**：社区项目，非 DeepSeek 官方出品，与官方无隶属或背书关系。完整免责声明见仓库 [README](../../README.md#免责声明)。
-
----
+完整使用指南：安装、界面、设置、通知、导出与插件。进阶问题见 [FAQ](#常见问题-faq)。
 
 ## 1. 安装
 
@@ -133,7 +126,7 @@ curl -fsSL https://raw.githubusercontent.com/Farverge/DSH-MacOS/main/install.sh 
 
 - 手动启停：菜单「服务器」
 - 彻底重来：`lsof -iTCP:3080 -sTCP:LISTEN` 找 PID kill，再重开应用
-- 升级后端：设置 → 关于 → 检查 DSH 更新（详见 [Update](Update.md)）
+- 升级后端：设置 → 关于 → 检查 DSH 更新（详见 [Update](#更新机制)）
 
 ## 8. 退出与卸载
 
@@ -147,7 +140,7 @@ curl -fsSL https://raw.githubusercontent.com/Farverge/DSH-MacOS/main/install.sh 
 
 后端数据在 `~/.dsh/`，彻底清理请一并处理。
 
-See also：[FAQ](FAQ.md) · [Update](Update.md) · [Build](Build.md)
+See also：[FAQ](#常见问题-faq) · [Update](#更新机制) · [Build](#构建与发版)
 
 ## 附：排障速查表
 
@@ -165,12 +158,9 @@ See also：[FAQ](FAQ.md) · [Update](Update.md) · [Build](Build.md)
 2. **下载安装**：拉取最新 Release，温和退出运行中的旧实例后替换升级
 3. **状态回馈**：自动启动应用，15 秒内探测后端就绪，输出 KEY=VALUE 摘要供 agent 解析
 
-只读体检模式见 [[Doctor]]。
-
----
+只读体检模式见 [体检命令 Doctor](#体检命令-doctor)。
 
 ## 架构
-
 
 ## 项目定位
 
@@ -180,9 +170,7 @@ DSH Desktop 是 DeepSeek Harness（`dsh`）的 macOS 社区桌面外壳，是一
 双击 App → 冷启动(约 1 秒) → 后端自动拉起 → 窗口内呈现官方 Web GUI
 ```
 
----
-
-> 安全相关内容（上游未认证 RCE 事件、本项目回环边界与加固清单）见 [[Security]]。
+> 安全相关内容（上游未认证 RCE 事件、本项目回环边界与加固清单）见 [安全与风险](#安全与风险)。
 
 ## 分层架构
 
@@ -224,9 +212,9 @@ DSH Desktop 是 DeepSeek Harness（`dsh`）的 macOS 社区桌面外壳，是一
 - **导出拦截**：捕获 `/api/session.export` 导航，原生下载至 `~/Downloads` 并通知 + Finder 定位
 - **弹窗接管**：`target=_blank` 在当前视图打开；麦克风/摄像头权限直接授予
 - **overlay v3（纯 CSS，零 JS）**：选择器只依赖三类稳定信号——
-  1. 官方 AppFrame 字面量 data 属性：`data-sidebar-collapsed` / `data-details-collapsed` / `data-dragging`（React 条件渲染为空串，规则统一加 `:not([…="false"])` 防御未来显式布尔化）
-  2. 槽位锚点：官方渲染器给每个槽位 occupant 包 `<div data-slot="…" style="display:contents">`，`[data-slot="sidebar"] > [class*="_root"]` 可零歧义命中侧栏根
-  3. CSS Modules 语义后缀包含匹配（`_frame`/`_sidebarCol`/`_collapsed`/`_rail`/`_settingsArea`/`sessionRow`…）
+1. 官方 AppFrame 字面量 data 属性：`data-sidebar-collapsed` / `data-details-collapsed` / `data-dragging`（React 条件渲染为空串，规则统一加 `:not([…="false"])` 防御未来显式布尔化）
+2. 槽位锚点：官方渲染器给每个槽位 occupant 包 `<div data-slot="…" style="display:contents">`，`[data-slot="sidebar"] > [class*="_root"]` 可零歧义命中侧栏根
+3. CSS Modules 语义后缀包含匹配（`_frame`/`_sidebarCol`/`_collapsed`/`_rail`/`_settingsArea`/`sessionRow`…）
 - 折叠几何：86px 外壳列 + 根节点左右各 25px 对称内边距（36px 内容盒恰居中，官方控件贴内容盒左缘排列）+ padding 过渡插值（尊重 `prefers-reduced-motion`）；鲸鱼图形含 2px 视觉配重位移
 
 ### ③ 进程层（ServerManager）
@@ -240,8 +228,8 @@ DSH Desktop 是 DeepSeek Harness（`dsh`）的 macOS 社区桌面外壳，是一
 ### ④ 桥接层
 
 - **dsh-desktop-bridge**（源码随仓库 `bridge/`，部署副本在 `~/.dsh/profiles/node_modules/`）：
-  - `GET /api/desktop/status`：pid / 版本 / 运行时长。版本经 `createRequire` 解析 `@deepseek-ai/dsh/package.json`（profile 内 @deepseek-ai 树是指向运行副本的符号链接，天然同版本）。语义约束：绝不报告插件自身版本
-  - `POST /api/desktop/notify`：osascript 原生通知，供生态插件预留
+- `GET /api/desktop/status`：pid / 版本 / 运行时长。版本经 `createRequire` 解析 `@deepseek-ai/dsh/package.json`（profile 内 @deepseek-ai 树是指向运行副本的符号链接，天然同版本）。语义约束：绝不报告插件自身版本
+- `POST /api/desktop/notify`：osascript 原生通知，供生态插件预留
 - **BridgeClient**：仅轮询 status；连接状态变化才发 objectWillChange（见①的状态发布纪律）
 - **MenuBarPluginManager**：按 bundleID 扫描 `~/Library/Application Support` 的可选 DSH Launcher
 
@@ -275,16 +263,9 @@ DSH Desktop 是 DeepSeek Harness（`dsh`）的 macOS 社区桌面外壳，是一
 | 插件生态 | **100% 保留**，新插件自动获得桌面 UI | 每个插件 UI 都要重写 |
 | 维护成本 | 跟随官方自动更新 | 需持续同步官方变化 |
 
----
-
-> 安全相关内容（上游未认证 RCE 事件、本项目回环边界与加固清单）见 [[Security]]。
-
-免责声明见仓库 [README](../../README.md#免责声明)
-
----
+> 安全相关内容（上游未认证 RCE 事件、本项目回环边界与加固清单）见 [安全与风险](#安全与风险)。
 
 ## 构建与发版
-
 
 本页说明如何从源码构建 DSH Desktop，以及分发注意事项。
 
@@ -356,22 +337,13 @@ ditto -c -k --keepParent "build/DSH Desktop.app" DSH-MacOS-Release.zip
 
 `.build/` 为中间产物目录，可安全删除，构建时重建。
 
----
-
-免责声明见仓库 [README](https://github.com/Farverge/DSH-MacOS/blob/main/../../README.md#免责声明)
-
 ## 附：install.sh 与三段式安装
 
-发布仓库根目录的 `install.sh` 同时是安装器与体检器：无参数时执行「环境预检 → 下载安装 → 状态回馈」三段式流程；`doctor` 子命令执行只读体检，`--fix` 触发白名单安全修复。完整检查项与 agent 集成示例见 [[Doctor]]。
-
----
+发布仓库根目录的 `install.sh` 同时是安装器与体检器：无参数时执行「环境预检 → 下载安装 → 状态回馈」三段式流程；`doctor` 子命令执行只读体检，`--fix` 触发白名单安全修复。完整检查项与 agent 集成示例见 [体检命令 Doctor](#体检命令-doctor)。
 
 ## 更新机制
 
-
 本应用有两个独立更新入口，都在 **设置 → 关于**。
-
----
 
 ## 1. DSH 后端更新（核心）
 
@@ -382,10 +354,10 @@ ditto -c -k --keepParent "build/DSH Desktop.app" DSH-MacOS-Release.zip
 1. **联网查询** `@deepseek-ai/dsh@latest`（npm view，纯查询，不停服、不下载）
 2. **无新版** → 提示"已是最新版本"，结束
 3. **有新版** → 弹确认框；点「现在更新并重启」后依次执行：
-   - 镜像源拉取最新 dsh（registry.npmmirror.com，PTY 实时进度，后台进程不受关窗影响）
-   - 完整性校验（退出码 + 版本号合规 + package.json 存在）
-   - 清理 `~/.npm/_npx` 旧/残缺缓存——**使用中的目录一律跳过**：包括当前解析命令指向的目录、以及任何运行中进程命令行引用的目录（保护终端侧并行会话）
-   - 停掉旧服务器 → 冷启动新后端
+- 镜像源拉取最新 dsh（registry.npmmirror.com，PTY 实时进度，后台进程不受关窗影响）
+- 完整性校验（退出码 + 版本号合规 + package.json 存在）
+- 清理 `~/.npm/_npx` 旧/残缺缓存——**使用中的目录一律跳过**：包括当前解析命令指向的目录、以及任何运行中进程命令行引用的目录（保护终端侧并行会话）
+- 停掉旧服务器 → 冷启动新后端
 4. 任一步失败都不碰现有服务器，继续运行旧版
 5. 更新进行中退出应用有 `isUpdating` 保护，不会误杀刚换上的新后端
 
@@ -423,14 +395,7 @@ tccutil reset Accessibility com.deepseek-ai.dsh-desktop
 | 更新很久没动静 | 观察进度区；镜像源偶发慢属正常，稍等或重试 |
 | 更新后服务器没自动起来 | 菜单「启动服务器」，或走设置重试一次检查更新 |
 
----
-
-免责声明见仓库 [README](../../README.md#免责声明)
-
----
-
 ## 安全与风险
-
 
 本页汇总 dsh 上游的安全事件事实、本项目的安全边界设计，以及给使用者的加固清单。
 
@@ -455,10 +420,10 @@ DSH Desktop 在此背景下做了三层收敛：
 
 ## 使用者加固清单
 
-- ❌ **绝不把 3080 端口暴露到回环之外**：不做路由器端口映射、不用 frp/ngrok 等隧道转发它、不绑 0.0.0.0。确需远程访问，自行叠加带认证的反向代理与 TLS，并自担风险
-- ✅ 保持后端最新：设置 → 关于 → 检查 DSH 更新（上游修复会随新版本到达）
-- ✅ 与任何本地服务一样，本机恶意程序理论上可访问回环端口——保持常规 macOS 安全习惯（不运行不可信软件）
-- ℹ️ 关注上游仓库的安全公告与讨论区，重大事件会在本页同步
+- **禁止** 把 3080 端口暴露到回环之外**：不做路由器端口映射、不用 frp/ngrok 等隧道转发它、不绑 0.0.0.0。确需远程访问，自行叠加带认证的反向代理与 TLS，并自担风险
+- **保持后端最新**：：设置 → 关于 → 检查 DSH 更新（上游修复会随新版本到达）
+- **本机程序同理**：，本机恶意程序理论上可访问回环端口——保持常规 macOS 安全习惯（不运行不可信软件）
+- 关注上游仓库的安全公告与讨论区，重大事件会在本页同步
 
 ## 事件时间线速览
 
@@ -468,14 +433,7 @@ DSH Desktop 在此背景下做了三层收敛：
 | 2026-08 | 奇安信披露，媒体跟进报道；社区出现 dsh-guard 等防护方案 |
 | 持续 | DSH Desktop 固定回环绑定不受公网暴露面影响；请保持后端为最新版本 |
 
----
-
-> 免责声明见[主仓库 README](https://github.com/Farverge/DSH-MacOS#免责声明)。本页仅为安全信息汇总，不构成安全担保。
-
----
-
 ## 体检命令 Doctor
-
 
 `install.sh` 同时是安装器与体检器。本文档说明三段式安装流程、doctor 检查项全表、`--fix` 白名单，以及把体检报告交给 AI agent 自动处理的集成方式。
 
@@ -557,13 +515,10 @@ DOCTOR_MODE=read_only
 
 ## 相关页面
 
-- [[Security]]：为什么要关注端口身份与健康度
-- [[Update]]：体检发现旧版后端时的升级路径
-
----
+- [安全与风险](#安全与风险)：为什么要关注端口身份与健康度
+- [更新机制](#更新机制)：体检发现旧版后端时的升级路径
 
 ## 常见问题 FAQ
-
 
 ## 启动与服务器
 
@@ -626,13 +581,11 @@ curl 安装不带隔离标记，无 Gatekeeper 拦截。浏览器下载 zip 的�
 ### 卸载
 Cmd+Q 退出 → 删除 `/Applications/DSH Desktop.app` → （若装了）删除 `~/Library/Application Support/DSH Launcher.app` → `killall Dock` 刷新残留图标。后端数据位于 `~/.dsh/`，如需彻底清理请一并处理。
 
----
-
-Need more? 参见 [Usage](Usage.md) · [Update](Update.md) · [Architecture](Architecture.md)
+Need more? 参见 [Usage](#使用指南) · [Update](#更新机制) · [Architecture](#架构)
 
 ## 一键安装会检查什么
 
-安装脚本分三段执行：环境预检（macOS 版本/架构/Node.js/工具链/既有安装/端口占用）→ 下载安装（温和退出旧实例后替换）→ 状态回馈（自动启动 + 后端就绪探测 + KEY=VALUE 摘要）。详见 [[Doctor]]。
+安装脚本分三段执行：环境预检（macOS 版本/架构/Node.js/工具链/既有安装/端口占用）→ 下载安装（温和退出旧实例后替换）→ 状态回馈（自动启动 + 后端就绪探测 + KEY=VALUE 摘要）。详见 [体检命令 Doctor](#体检命令-doctor)。
 
 ## 如何给本机做应用体检
 
@@ -640,16 +593,13 @@ Need more? 参见 [Usage](Usage.md) · [Update](Update.md) · [Architecture](Arc
 curl -fsSL https://raw.githubusercontent.com/Farverge/DSH-MacOS/main/install.sh | bash -s -- doctor
 ```
 
-覆盖系统版本、应用签名 DR、Node.js、端口身份与健康、桥接接口、npx 缓存副本数、失效解析缓存等项；报告末尾附 KEY=VALUE 行，可直接发给 AI agent 自动处理。追加 `--fix` 执行白名单内的安全修复。详见 [[Doctor]]。
+覆盖系统版本、应用签名 DR、Node.js、端口身份与健康、桥接接口、npx 缓存副本数、失效解析缓存等项；报告末尾附 KEY=VALUE 行，可直接发给 AI agent 自动处理。追加 `--fix` 执行白名单内的安全修复。详见 [体检命令 Doctor](#体检命令-doctor)。
 
 ## 上游安全事件是什么情况
 
-dsh 官方 Web 控制平面无内置认证层，公网暴露存在未认证代码执行风险（上游讨论 #853，奇安信等报道）。本项目固定绑定 127.0.0.1 回环地址，不受公网暴露面影响；请勿自行改绑或端口转发。详见 [[Security]]。
-
----
+dsh 官方 Web 控制平面无内置认证层，公网暴露存在未认证代码执行风险（上游讨论 #853，奇安信等报道）。本项目固定绑定 127.0.0.1 回环地址，不受公网暴露面影响；请勿自行改绑或端口转发。详见 [安全与风险](#安全与风险)。
 
 ## 版本历史 Changelog
-
 
 ## v1.0.0
 
@@ -688,11 +638,5 @@ dsh 官方 Web 控制平面无内置认证层，公网暴露存在未认证代�
 - 启动命令经 zsh 执行属用户可信输入，未做 argv 边界拆分
 - 折叠态新建会话按钮悬停为 12px 圆角方块（官方样式原样保留）
 - 折叠态鲸鱼图形含 2px 视觉配重位移（可在 overlay 中调整）
-
----
-
-许可：MIT · 免责声明见仓库 README
-
----
 
 > **免责声明（简版）**：本项目为独立社区开源项目，非 DeepSeek 官方出品，与官方无隶属或背书关系；按"现状"提供，使用风险由使用者自担。完整条款见[主仓库 README](https://github.com/Farverge/DSH-MacOS#免责声明)。
